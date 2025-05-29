@@ -182,6 +182,50 @@ python -m local_deep_research.web.app
    netstat -ano | findstr :5000  # Windows
    ```
 
+### Torch has no CUDA
+
+**Issue**: When using Local Document Search, an error says that Torch has no CUDA, embedding model is running on CPU, caused long indexing, even '''enable_gpu''' is set to true. This caused by cookiecutter no working properly.
+
+**Solutions**:
+1. **Edit Dockerfile:**
+
+   add
+   ```
+   RUN pdm lock
+   ```
+   above 
+   ```
+   RUN pdm install --check --prod --no-editable
+   ```
+   This allows changes to Python dependencies managed by PDM.
+
+2. **Edit pyproject.toml:**
+
+   In pyproject.toml, change the url in ```[[tool.pdm.source]]```, from 
+   ```
+   "https://download.pytorch.org/whl/cpu"
+   ```
+   to
+   ```
+   "https://download.pytorch.org/whl/xxx"
+   ```
+   Where 'xxx' represents the CUDA version supported by your GPU, for example, CUDA 11.8 = cu118. It has been tested that cu118 works.
+
+3. **Edit docker-compose default.yml:**
+   in ```local-deep-research:```, add
+   ```
+   deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1 # alternatively, use `count: all` for all GPUs
+              capabilities: [gpu]
+   ```
+4. **Build the Docker image:**
+
+   The built image should now include CUDA support.
+
 ## Advanced Features
 
 ### Document Search Configuration
